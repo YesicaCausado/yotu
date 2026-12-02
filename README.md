@@ -20,8 +20,14 @@ Aplicación web privada para dos personas: citas, sorpresas, gustos, notas, fech
 ### 1. Crear el proyecto de Supabase
 
 1. Crea un proyecto gratuito en <https://supabase.com/dashboard>.
-2. **SQL Editor →** pega y ejecuta el contenido de cada archivo de `supabase/migrations/` en orden (por nombre).
-   Alternativa con CLI: `npx supabase link --project-ref <ref>` y `npx supabase db push`.
+2. **Aplica las migraciones con Supabase CLI** para que el esquema y el historial de migraciones queden sincronizados:
+   ```bash
+   npx supabase init # solo si todavía no existe supabase/config.jsonc ni config.toml
+   npx supabase link --project-ref <ref>
+   npx supabase db push
+   ```
+   No ejecutes las migraciones manualmente en SQL Editor en un proyecto conectado a Supabase GitHub Branching: eso crea las tablas, pero no registra sus versiones y Preview puede intentar crearlas otra vez.
+   Si el esquema ya se creó manualmente, primero compara `npx supabase migration list` con el estado real de la base. Solo para versiones que ya estén aplicadas por completo, registra el historial con `npx supabase migration repair --status applied <version>` (una versión por comando); después aplica las migraciones pendientes con `npx supabase db push`. No marques una migración como aplicada si su SQL no quedó aplicado completamente.
 3. **Authentication → Sign In / Providers → Email:** activado, con *Confirm email* activado.
    Sube la longitud mínima de contraseña a 8 (la app ya la exige en el servidor).
 4. **Authentication → URL Configuration:**
@@ -46,7 +52,7 @@ La aplicación se exporta como sitio estático de Next.js al directorio `out/`. 
 2. En **Settings → Secrets and variables → Actions → Variables**, crea:
    - `NEXT_PUBLIC_SUPABASE_URL`: URL del proyecto Supabase.
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: clave publicable (`sb_publishable_...` o la clave `anon`).
-3. En Supabase, aplica las migraciones de `supabase/migrations/` en orden. Configura *Site URL* como `https://yesicacausado.github.io/yotu/` y permite ese dominio bajo **Redirect URLs**, incluyendo `https://yesicacausado.github.io/yotu/auth/confirm/`.
+3. Aplica las migraciones de `supabase/migrations/` con el procedimiento de CLI del paso anterior. Configura *Site URL* como `https://yesicacausado.github.io/yotu/` y permite ese dominio bajo **Redirect URLs**, incluyendo `https://yesicacausado.github.io/yotu/auth/confirm/`.
 4. Publica el workflow y revisa **Actions** para confirmar el despliegue. La aplicación quedará en `https://yesicacausado.github.io/yotu/`.
 
 GitHub Pages no ejecuta Node.js: la autenticación y las consultas se realizan desde el navegador con la clave publicable de Supabase, y la base de datos debe protegerse con las políticas RLS/RPC existentes. No agregues `service_role` ni una clave secreta a las variables del workflow.
