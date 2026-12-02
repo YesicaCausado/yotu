@@ -205,6 +205,12 @@ export const surpriseAppointmentSchema = z
     revealAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/, "Elige cuándo se revelará la sorpresa."),
     location: optionalAppointmentText(200),
     category: z.enum(appointmentCategories),
+    budget: z
+      .string()
+      .trim()
+      .transform((value) => (value === "" ? null : value))
+      .refine((value) => value === null || (/^\d{1,8}$/.test(value) && Number(value) <= 99_999_999), "Escribe un presupuesto válido en pesos colombianos.")
+      .transform((value) => (value === null ? null : Number(value))),
     notes: optionalAppointmentText(3000),
     imagePath: z.string().max(400),
   })
@@ -216,6 +222,33 @@ export const surpriseAppointmentSchema = z
     path: ["revealAt"],
     message: "La sorpresa debe revelarse antes de que comience la cita.",
   });
+
+export const digitalGiftTypes = ["letter", "voucher", "memory", "message", "custom"] as const;
+export const surpriseReactions = ["heart", "smile", "surprised", "laugh"] as const;
+
+export const digitalSurpriseSchema = z.object({
+  requestKey: z.uuid(),
+  giftType: z.enum(digitalGiftTypes),
+  title: z.string().trim().min(1, "Escribe un título.").max(100),
+  content: z.string().trim().min(1, "Escribe el contenido del regalo.").max(5000),
+  deliverAt: z.union([
+    z.literal(""),
+    z.string().regex(/^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/, "Elige una fecha válida."),
+  ]),
+  isDraft: z.enum(["true", "false"]).transform((value) => value === "true"),
+  imagePath: z.string().max(400),
+});
+
+export const surpriseResponseSchema = z.object({
+  surpriseKind: z.enum(["appointment", "gift"]),
+  surpriseId: z.uuid(),
+  requestKey: z.uuid(),
+  reaction: z.union([z.enum(surpriseReactions), z.literal("")]).transform((value) => value || null),
+  message: optionalAppointmentText(1000),
+}).refine((value) => value.reaction !== null || value.message !== null, {
+  path: ["message"],
+  message: "Elige una reacción o escribe una respuesta.",
+});
 
 const budgetAmount = z
   .string()

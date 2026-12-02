@@ -169,7 +169,7 @@ export function SurpriseForm({
                 defaultValue={appointment?.reveal_at ? isoToDateTimeLocal(appointment.reveal_at, timeZone) : ""}
                 className={inputClass}
               />
-              <span className="text-xs text-ink-500">Se mostrará en la zona horaria compartida de la pareja y antes de que comience la cita.</span>
+              <span className="text-xs text-ink-500">Se habilitará en la zona horaria compartida y antes de la cita. El título, lugar, imagen y demás detalles se revelan cuando tu pareja abre la cajita.</span>
               <FieldError state={state} name="revealAt" />
             </label>
             <label className="flex flex-col gap-1.5 sm:col-span-2">
@@ -181,6 +181,11 @@ export function SurpriseForm({
               <span className="text-sm font-medium text-ink-700">Descripción</span>
               <textarea name="description" rows={3} maxLength={3000} defaultValue={appointment?.description ?? ""} className={`${inputClass} h-auto py-3`} />
               <FieldError state={state} name="description" />
+            </label>
+            <label className="flex flex-col gap-1.5 sm:col-span-2">
+              <span className="text-sm font-medium text-ink-700">Presupuesto aproximado (COP, opcional)</span>
+              <input name="budget" type="number" min="0" max="99999999" step="1" defaultValue={appointment?.budget ?? ""} className={inputClass} />
+              <FieldError state={state} name="budget" />
             </label>
             <label className="flex flex-col gap-1.5 sm:col-span-2">
               <span className="text-sm font-medium text-ink-700">Notas adicionales</span>

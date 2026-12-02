@@ -121,6 +121,7 @@ export async function getCoupleAppointments(coupleId: string): Promise<Appointme
       category: secret.category,
       image_path: secret.image_path,
       notes: secret.notes,
+      budget: secret.budget,
       surpriseDetailsAvailable: true,
     } : { ...appointment, surpriseDetailsAvailable: false };
   });

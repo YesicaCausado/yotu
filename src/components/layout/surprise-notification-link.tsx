@@ -11,16 +11,26 @@ export function SurpriseNotificationLink() {
   const [unavailable, setUnavailable] = useState(false);
 
   const refresh = useCallback(async (userId: string) => {
-    const { count, error } = await createClient()
-      .from("appointment_surprise_notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("recipient_id", userId)
-      .is("seen_at", null);
-    if (error) {
+    const supabase = createClient();
+    const [appointments, gifts] = await Promise.all([
+      supabase.from("appointments")
+        .select("id", { count: "exact", head: true })
+        .eq("is_surprise", true)
+        .neq("created_by", userId)
+        .is("opened_at", null)
+        .lte("reveal_at", new Date().toISOString()),
+      supabase.from("digital_surprises")
+        .select("id", { count: "exact", head: true })
+        .eq("recipient_id", userId)
+        .neq("status", "draft")
+        .is("opened_at", null)
+        .lte("deliver_at", new Date().toISOString()),
+    ]);
+    if (appointments.error || gifts.error) {
       setUnavailable(true);
       return;
     }
-    setUnread(count ?? 0);
+    setUnread((appointments.count ?? 0) + (gifts.count ?? 0));
     setUnavailable(false);
   }, []);
 
@@ -49,7 +59,12 @@ export function SurpriseNotificationLink() {
           .on("postgres_changes", {
             event: "*",
             schema: "public",
-            table: "appointment_surprise_notifications",
+            table: "appointments",
+          }, () => { void refresh(user.id); })
+          .on("postgres_changes", {
+            event: "*",
+            schema: "public",
+            table: "digital_surprises",
             filter: `recipient_id=eq.${user.id}`,
           }, () => { void refresh(user.id); })
           .subscribe();
@@ -66,12 +81,12 @@ export function SurpriseNotificationLink() {
 
   return (
     <Link
-      href="/citas"
-      aria-label={unavailable ? "Avisos de sorpresas no disponibles" : `Sorpresas${unread ? `, ${unread} sin leer` : ""}`}
-      title={unavailable ? "No se pudieron cargar los avisos" : "Sorpresas"}
-      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full text-wine-700 transition-colors hover:bg-blush-100"
+      href="/cajita"
+      aria-label={unavailable ? "Avisos de Nuestra cajita no disponibles" : `Nuestra cajita${unread ? `, ${unread} sin abrir` : ""}`}
+      title={unavailable ? "No se pudieron cargar los avisos" : "Nuestra cajita"}
+      className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-full text-[#FF057F] transition-colors hover:bg-[#FF057F]/10"
     >
-      <Gift className="size-5" aria-hidden />
+      <Gift className={`size-5 ${unread > 0 ? "animate-gift-arrive" : ""}`} aria-hidden />
       {unread > 0
         ? <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-rose-500 text-[10px] font-semibold text-white">{unread > 9 ? "9+" : unread}</span>
         : unavailable && <span className="absolute right-0 top-0 size-2 rounded-full bg-danger-600" aria-hidden />}

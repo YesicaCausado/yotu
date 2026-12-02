@@ -143,6 +143,7 @@ export async function saveSurpriseAppointment(formData: FormData): Promise<FormS
     revealAt: formData.get("revealAt"),
     location: formData.get("location") ?? "",
     category: formData.get("category"),
+    budget: formData.get("budget") ?? "",
     notes: formData.get("notes") ?? "",
     imagePath: formData.get("imagePath") ?? "",
   });
@@ -185,7 +186,7 @@ export async function saveSurpriseAppointment(formData: FormData): Promise<FormS
     previousImagePath = data.image_path;
   }
 
-  const { error } = await supabase.rpc("create_or_update_surprise_appointment", {
+  const { error } = await supabase.rpc("create_or_update_surprise_appointment_with_budget", {
     p_appointment_id: parsed.data.appointmentId || null,
     p_request_key: parsed.data.requestKey,
     p_title: parsed.data.title,
@@ -198,6 +199,7 @@ export async function saveSurpriseAppointment(formData: FormData): Promise<FormS
     p_category: parsed.data.category,
     p_image_path: parsed.data.imagePath || null,
     p_notes: parsed.data.notes,
+    p_budget: parsed.data.budget,
   });
   if (error) return errorState(dbErrorMessage(error));
 
@@ -302,12 +304,15 @@ export async function deleteAppointment(appointmentId: string): Promise<FormStat
 
   const { data: current, error: readError } = await supabase
     .from("appointments")
-    .select("is_surprise")
+    .select("is_surprise, opened_at")
     .eq("id", appointmentId)
     .eq("couple_id", coupleId)
     .maybeSingle();
   if (readError) return errorState(dbErrorMessage(readError));
   if (!current) return errorState("No encontramos esa cita en vuestro espacio.");
+  if (current.is_surprise && current.opened_at) {
+    return errorState("Las sorpresas abiertas quedan guardadas como recuerdos de la pareja.");
+  }
   let surpriseImagePath: string | null = null;
   if (current.is_surprise) {
     const { data, error } = await supabase

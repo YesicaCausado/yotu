@@ -101,6 +101,7 @@ export type Database = {
           status: string;
           is_surprise: boolean;
           reveal_at: string | null;
+          opened_at: string | null;
           starts_at: string;
           created_at: string;
           updated_at: string;
@@ -341,6 +342,7 @@ export type Database = {
           category: string;
           image_path: string | null;
           notes: string | null;
+          budget: number | null;
         };
         Insert: never;
         Update: never;
@@ -359,6 +361,51 @@ export type Database = {
         };
         Insert: never;
         Update: { seen_at?: string | null };
+        Relationships: [];
+      };
+      digital_surprises: {
+        Row: {
+          id: string;
+          couple_id: string;
+          sender_id: string;
+          recipient_id: string;
+          request_key: string;
+          gift_type: DigitalGiftType;
+          deliver_at: string;
+          status: DigitalSurpriseStatus;
+          opened_at: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      digital_surprise_details: {
+        Row: {
+          surprise_id: string;
+          couple_id: string;
+          title: string;
+          content: string;
+          image_path: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      surprise_responses: {
+        Row: {
+          id: string;
+          couple_id: string;
+          surprise_kind: "appointment" | "gift";
+          surprise_id: string;
+          responder_id: string;
+          request_key: string;
+          reaction: SurpriseReaction | null;
+          message: string | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
         Relationships: [];
       };
       couple_talk_threads: {
@@ -559,6 +606,58 @@ export type Database = {
         Args: Record<string, never>;
         Returns: undefined;
       };
+      create_or_update_surprise_appointment_with_budget: {
+        Args: {
+          p_appointment_id: string | null;
+          p_request_key: string;
+          p_title: string;
+          p_description: string | null;
+          p_appointment_date: string;
+          p_appointment_start_time: string;
+          p_appointment_end_time: string | null;
+          p_reveal_at: string;
+          p_location: string | null;
+          p_category: string;
+          p_image_path: string | null;
+          p_notes: string | null;
+          p_budget: number | null;
+        };
+        Returns: string;
+      };
+      open_surprise_appointment: {
+        Args: { p_appointment_id: string };
+        Returns: string;
+      };
+      create_digital_surprise: {
+        Args: {
+          p_request_key: string;
+          p_gift_type: DigitalGiftType;
+          p_title: string;
+          p_content: string;
+          p_deliver_at: string;
+          p_image_path: string | null;
+          p_is_draft: boolean;
+        };
+        Returns: string;
+      };
+      sync_digital_surprises: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
+      open_digital_surprise: {
+        Args: { p_surprise_id: string };
+        Returns: string;
+      };
+      respond_to_surprise: {
+        Args: {
+          p_surprise_kind: "appointment" | "gift";
+          p_surprise_id: string;
+          p_request_key: string;
+          p_reaction: SurpriseReaction | null;
+          p_message: string | null;
+        };
+        Returns: string;
+      };
       save_couple_talk_entry: {
         Args: {
           p_thread_id: string | null;
@@ -664,6 +763,9 @@ export type SurpriseNotificationType =
   | "surprise_revealed"
   | "date_approaching"
   | "date_started";
+export type DigitalGiftType = "letter" | "voucher" | "memory" | "message" | "custom";
+export type DigitalSurpriseStatus = "draft" | "scheduled" | "pending" | "opened";
+export type SurpriseReaction = "heart" | "smile" | "surprised" | "laugh";
 export type CoupleTalkVisibility = "draft" | "shared";
 export type CoupleTalkStatus =
   | "draft"

@@ -616,7 +616,7 @@ function AppointmentCard({
   onDelete: () => void;
 }) {
   const locked = appointment.is_surprise && !appointment.surpriseDetailsAvailable;
-  const canManage = !appointment.is_surprise || appointment.created_by === userId;
+  const canManage = !appointment.is_surprise || (appointment.created_by === userId && !appointment.opened_at);
   const Icon = CATEGORY_ICONS[appointment.category] ?? Sparkles;
   const statusLabel = group === "upcoming" ? "Próxima" : group === "completed" ? "Realizada" : "Cancelada";
   return (
@@ -686,7 +686,7 @@ function AppointmentDetails({
   onDelete: () => void;
 }) {
   const locked = appointment.is_surprise && !appointment.surpriseDetailsAvailable;
-  const canManage = !appointment.is_surprise || appointment.created_by === userId;
+  const canManage = !appointment.is_surprise || (appointment.created_by === userId && !appointment.opened_at);
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink-900/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="appointment-details-title" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-cream-50 shadow-2xl">

@@ -33,10 +33,10 @@ describe("citas sorpresa", () => {
     const [surprise] = await asUser<{ id: string }>(
       db,
       creator,
-      `select public.create_or_update_surprise_appointment(
+      `select public.create_or_update_surprise_appointment_with_budget(
         null, gen_random_uuid(), 'Cena bajo las estrellas', 'Un plan secreto',
         current_date + 2, '19:00', null, now() + interval '1 hour',
-        'Jardín secreto', 'romantica', $1, 'Lleva algo abrigado'
+        'Jardín secreto', 'romantica', $1, 'Lleva algo abrigado', 120000
       ) as id`,
       [coverPath],
     );
@@ -44,22 +44,28 @@ describe("citas sorpresa", () => {
     expect(await asUser<{ title: string; location: string | null; image_path: string | null }>(
       db,
       partner,
-      "select title, location, image_path from public.appointments where id = $1",
+      "select title, location, image_path, budget from public.appointments where id = $1",
       [surprise.id],
-    )).toEqual([{ title: "Sorpresa pendiente", location: null, image_path: null }]);
+    )).toEqual([{ title: "Sorpresa pendiente", location: null, image_path: null, budget: null }]);
     expect(await asUser(db, partner, "select title, location, image_path from public.appointment_surprise_details where appointment_id = $1", [surprise.id])).toEqual([]);
-    expect(await asUser<{ title: string; image_path: string }>(
+    expect(await asUser<{ title: string; image_path: string; budget: string }>(
       db,
       creator,
-      "select title, image_path from public.appointment_surprise_details where appointment_id = $1",
+      "select title, image_path, budget from public.appointment_surprise_details where appointment_id = $1",
       [surprise.id],
-    )).toEqual([{ title: "Cena bajo las estrellas", image_path: coverPath }]);
+    )).toEqual([{ title: "Cena bajo las estrellas", image_path: coverPath, budget: "120000.00" }]);
     expect(await asUser<{ event_type: string }>(
       db,
       partner,
       "select event_type from public.appointment_surprise_notifications where appointment_id = $1",
       [surprise.id],
     )).toEqual([{ event_type: "surprise_received" }]);
+    expect(await expectError(
+      db,
+      partner,
+      "select public.open_surprise_appointment($1)",
+      [surprise.id],
+    )).toMatch(/surprise_not_ready_or_not_found/);
 
     await asUser(db, creator, "insert into storage.objects (bucket_id, name) values ('surprise-covers', $1)", [coverPath]);
     expect(await asUser(db, partner, "select name from storage.objects where bucket_id = 'surprise-covers'")).toEqual([]);
@@ -73,6 +79,14 @@ describe("citas sorpresa", () => {
     expect(await asUser(db, partner, "update public.appointments set title = 'Adiviné' where id = $1", [surprise.id])).toEqual([]);
 
     await db.query("update public.appointments set reveal_at = now() - interval '1 minute' where id = $1", [surprise.id]);
+    expect(await asUser(
+      db,
+      partner,
+      "select title from public.appointment_surprise_details where appointment_id = $1",
+      [surprise.id],
+    )).toEqual([]);
+    expect(await asUser(db, partner, "select name from storage.objects where bucket_id = 'surprise-covers'")).toEqual([]);
+    await asUser(db, partner, "select public.open_surprise_appointment($1)", [surprise.id]);
     expect(await asUser<{ title: string }>(
       db,
       partner,
@@ -84,6 +98,24 @@ describe("citas sorpresa", () => {
       partner,
       "select name from storage.objects where bucket_id = 'surprise-covers'",
     )).toEqual([{ name: coverPath }]);
+    expect(await asUser<{ budget: string }>(
+      db,
+      partner,
+      "select budget from public.appointments where id = $1",
+      [surprise.id],
+    )).toEqual([{ budget: "120000.00" }]);
+    expect(await asUser(
+      db,
+      creator,
+      "delete from public.appointments where id = $1 returning id",
+      [surprise.id],
+    )).toEqual([]);
+    expect(await asUser<{ id: string }>(
+      db,
+      creator,
+      "select id from public.appointments where id = $1",
+      [surprise.id],
+    )).toEqual([{ id: surprise.id }]);
     await asUser(db, partner, "select public.sync_appointment_surprise_notifications()");
     expect(await asUser<{ event_type: string }>(
       db,
