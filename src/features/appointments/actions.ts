@@ -51,6 +51,8 @@ export async function saveAppointment(formData: FormData): Promise<FormState> {
     budgetCurrency: formData.get("budgetCurrency") ?? "COP",
     notes: formData.get("notes") ?? "",
     status: formData.get("status") ?? "planned",
+    tasteItemId: formData.get("tasteItemId") ?? "",
+    completeTasteItem: formData.get("completeTasteItem") ?? "false",
     appointmentId: formData.get("appointmentId") ?? "",
     requestKey: formData.get("requestKey"),
     imagePath: formData.get("imagePath") ?? "",
@@ -78,6 +80,7 @@ export async function saveAppointment(formData: FormData): Promise<FormState> {
     budget_currency: parsed.data.budgetCurrency,
     notes: parsed.data.notes,
     status: parsed.data.appointmentId ? parsed.data.status : "planned",
+    taste_item_id: parsed.data.tasteItemId,
   };
 
   if (parsed.data.appointmentId) {
@@ -103,6 +106,15 @@ export async function saveAppointment(formData: FormData): Promise<FormState> {
     let message = "Cita actualizada para los dos.";
     if (current.image_path && current.image_path !== appointment.image_path) {
       if (!(await removeCover(supabase, current.image_path))) message += " No se pudo eliminar la portada anterior.";
+    }
+    if (parsed.data.completeTasteItem && parsed.data.tasteItemId) {
+      const { error: completionError } = await supabase.rpc("set_couple_taste_activity_completed", {
+        p_item_id: parsed.data.tasteItemId,
+        p_is_completed: true,
+        p_appointment_id: updated.id,
+      });
+      if (completionError) message += " La cita se guardó, pero no se pudo marcar la actividad como realizada.";
+      else message += " La actividad quedó marcada como realizada.";
     }
     return successState(message);
   }
@@ -134,6 +146,9 @@ export async function saveSurpriseAppointment(formData: FormData): Promise<FormS
   if (!user) return errorState(SESSION_EXPIRED);
   const parsed = surpriseAppointmentSchema.safeParse({
     appointmentId: formData.get("appointmentId") ?? "",
+    tasteItemId: formData.get("tasteItemId") ?? "",
+    status: formData.get("status") ?? "planned",
+    completeTasteItem: formData.get("completeTasteItem") ?? "false",
     requestKey: formData.get("requestKey"),
     title: formData.get("title"),
     description: formData.get("description") ?? "",
@@ -175,7 +190,18 @@ export async function saveSurpriseAppointment(formData: FormData): Promise<FormS
   }
 
   let previousImagePath: string | null = null;
+  let currentAppointment: { opened_at: string | null } | null = null;
   if (parsed.data.appointmentId) {
+    const { data: appointment, error: appointmentError } = await supabase
+      .from("appointments")
+      .select("opened_at")
+      .eq("id", parsed.data.appointmentId)
+      .eq("couple_id", coupleId)
+      .maybeSingle();
+    if (appointmentError) return errorState(dbErrorMessage(appointmentError));
+    if (!appointment) return errorState("No encontramos esa cita sorpresa.");
+    currentAppointment = appointment;
+
     const { data, error } = await supabase
       .from("appointment_surprise_details")
       .select("image_path")
@@ -186,7 +212,7 @@ export async function saveSurpriseAppointment(formData: FormData): Promise<FormS
     previousImagePath = data.image_path;
   }
 
-  const { error } = await supabase.rpc("create_or_update_surprise_appointment_with_budget", {
+  const { data: savedAppointmentId, error } = await supabase.rpc("create_or_update_surprise_appointment_with_budget", {
     p_appointment_id: parsed.data.appointmentId || null,
     p_request_key: parsed.data.requestKey,
     p_title: parsed.data.title,
@@ -203,15 +229,36 @@ export async function saveSurpriseAppointment(formData: FormData): Promise<FormS
   });
   if (error) return errorState(dbErrorMessage(error));
 
+  const appointmentUpdate: { taste_item_id: string | null; status?: string } = {
+    taste_item_id: parsed.data.tasteItemId,
+  };
+  if (currentAppointment?.opened_at) appointmentUpdate.status = parsed.data.status;
+  const { error: linkError } = await supabase
+    .from("appointments")
+    .update(appointmentUpdate)
+    .eq("id", savedAppointmentId)
+    .eq("couple_id", coupleId);
+  let responseMessage = parsed.data.appointmentId ? "Sorpresa actualizada para los dos." : "¡La sorpresa quedó preparada!";
+  if (linkError) responseMessage += " La sorpresa se guardó, pero no se pudo vincular la actividad.";
+  if (!linkError && parsed.data.completeTasteItem && parsed.data.tasteItemId && currentAppointment?.opened_at) {
+    const { error: completionError } = await supabase.rpc("set_couple_taste_activity_completed", {
+      p_item_id: parsed.data.tasteItemId,
+      p_is_completed: true,
+      p_appointment_id: savedAppointmentId,
+    });
+    if (completionError) responseMessage += " No se pudo marcar la actividad como realizada.";
+    else responseMessage += " La actividad quedó marcada como realizada.";
+  }
+
   if (previousImagePath && previousImagePath !== parsed.data.imagePath) {
     try {
       const { error: removeError } = await supabase.storage.from("surprise-covers").remove([previousImagePath]);
-      if (removeError) return successState("Sorpresa guardada. No se pudo eliminar la imagen anterior.");
+      if (removeError) return successState(`${responseMessage} No se pudo eliminar la imagen anterior.`);
     } catch {
-      return successState("Sorpresa guardada. No se pudo eliminar la imagen anterior.");
+      return successState(`${responseMessage} No se pudo eliminar la imagen anterior.`);
     }
   }
-  return successState(parsed.data.appointmentId ? "Sorpresa actualizada para los dos." : "¡La sorpresa quedó preparada!");
+  return successState(responseMessage);
 }
 
 export async function createBudgetProposal(formData: FormData): Promise<FormState> {

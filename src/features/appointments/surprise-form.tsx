@@ -4,12 +4,14 @@ import { useRef, useState, useTransition, type FormEvent } from "react";
 import { Camera, Gift, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { saveSurpriseAppointment } from "@/features/appointments/actions";
-import { appointmentCategories } from "@/lib/validation";
+import { appointmentCategories, appointmentStatuses } from "@/lib/validation";
 import { isoToDateTimeLocal } from "@/lib/dates";
 import type { AppointmentWithCover } from "@/lib/dal";
+import { useSharedTasteActivities } from "@/features/tastes/use-shared-taste-activities";
 import type { FormState } from "@/lib/form";
 import { Button } from "@/components/ui/button";
 import { Alert, FormMessage } from "@/components/ui/alert";
+import { TasteInspiration } from "@/features/tastes/taste-inspiration";
 
 const CATEGORY_LABELS: Record<(typeof appointmentCategories)[number], string> = {
   romantica: "Romántica",
@@ -47,6 +49,16 @@ export function SurpriseForm({
   const [state, setState] = useState<FormState | null>(null);
   const [pending, startTransition] = useTransition();
   const [removeCover, setRemoveCover] = useState(false);
+  const [tasteItemId, setTasteItemId] = useState(appointment?.taste_item_id ?? "");
+  const [appointmentStatus, setAppointmentStatus] = useState(appointment?.status ?? "planned");
+  const { activities: tasteActivities, error: tasteActivitiesError } = useSharedTasteActivities(coupleId);
+
+  function useTasteInspiration(item: { title: string; description: string | null; category: string }) {
+    const field = formRef.current?.elements.namedItem("description");
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    const suggestion = [item.title, item.description].filter(Boolean).join(" — ");
+    field.value = field.value.trim() ? `${field.value.trim()}\n${suggestion}` : suggestion;
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -182,6 +194,53 @@ export function SurpriseForm({
               <textarea name="description" rows={3} maxLength={3000} defaultValue={appointment?.description ?? ""} className={`${inputClass} h-auto py-3`} />
               <FieldError state={state} name="description" />
             </label>
+            <div className="sm:col-span-2">
+              <TasteInspiration onUse={useTasteInspiration} />
+            </div>
+            <label className="flex flex-col gap-1.5 sm:col-span-2">
+              <span className="text-sm font-medium text-ink-700">Actividad compartida (opcional)</span>
+              <select name="tasteItemId" value={tasteItemId} onChange={(event) => setTasteItemId(event.currentTarget.value)} className={inputClass}>
+                <option value="">Sin actividad vinculada</option>
+                {appointment?.taste_item_id && !tasteActivities.some((item) => item.id === appointment.taste_item_id) && (
+                  <option value={appointment.taste_item_id}>Actividad vinculada anteriormente</option>
+                )}
+                {tasteActivities.map((item) => (
+                  <option key={item.id} value={item.id}>{item.widgetTitle}: {item.title}{item.isCompleted ? " · realizada" : ""}</option>
+                ))}
+              </select>
+              {tasteActivitiesError && <p role="status" className="text-xs text-danger-700">{tasteActivitiesError}</p>}
+              <FieldError state={state} name="tasteItemId" />
+            </label>
+            {appointment?.opened_at ? (
+              <label className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-ink-700">Estado de la cita</span>
+                <select
+                  name="status"
+                  value={appointmentStatus}
+                  onChange={(event) => {
+                    const nextStatus = appointmentStatuses.find((status) => status === event.currentTarget.value);
+                    if (nextStatus) setAppointmentStatus(nextStatus);
+                  }}
+                  className={inputClass}
+                >
+                  <option value="planned">Próxima</option>
+                  <option value="completed">Realizada</option>
+                  <option value="cancelled">Cancelada</option>
+                </select>
+                <FieldError state={state} name="status" />
+              </label>
+            ) : (
+              <input type="hidden" name="status" value="planned" />
+            )}
+            {appointment?.opened_at && tasteItemId && appointmentStatus === "completed" && (
+              <label className="flex items-start gap-3 rounded-xl border border-[#FF057F]/15 bg-[#fff7fb] p-3 text-sm text-ink-700 sm:col-span-2">
+                <input type="checkbox" name="completeTasteItem" value="true" className="mt-1 accent-[#FF057F]" />
+                <span>
+                  <span className="font-medium">Confirmo que esta actividad ya se realizó</span>
+                  <span className="mt-0.5 block text-xs text-ink-500">La actividad solo cambiará de estado con tu confirmación.</span>
+                </span>
+              </label>
+            )}
             <label className="flex flex-col gap-1.5 sm:col-span-2">
               <span className="text-sm font-medium text-ink-700">Presupuesto aproximado (COP, opcional)</span>
               <input name="budget" type="number" min="0" max="99999999" step="1" defaultValue={appointment?.budget ?? ""} className={inputClass} />

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Card, CardHeader } from "@/components/ui/card";
+import { ButtonLink } from "@/components/ui/button";
 import { Alert } from "@/components/ui/alert";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { ProfileForm } from "@/components/profile/profile-form";
@@ -31,6 +32,13 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6">
       <h1 className="font-display text-4xl font-semibold text-wine-700">Tu perfil</h1>
+      <Card className="flex flex-col gap-3 border-[#FF057F]/20 bg-gradient-to-r from-white to-[#fff7fb] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-wine-700">Conóceme un poquito más</h2>
+          <p className="mt-1 text-sm text-ink-500">Comparte tus favoritos, deseos y formas de sorprenderte.</p>
+        </div>
+        <ButtonLink href="/perfil/gustos">Mis gustos</ButtonLink>
+      </Card>
       <Card>
         <CardHeader title="Foto" description="Solo la veréis tú y tu pareja." />
         <AvatarUploader userId={profile.id} name={profile.display_name} url={profile.avatarUrl} />

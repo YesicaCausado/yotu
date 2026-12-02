@@ -108,6 +108,33 @@ const optionalAppointmentText = (max: number) =>
 
 export const appointmentCategories = ["romantica", "comida", "paseo", "cine", "viaje", "celebracion", "otra"] as const;
 export const appointmentStatuses = ["planned", "completed", "cancelled"] as const;
+export const tasteWidgetTypes = ["favorites", "wishlist", "couple_activities", "surprise_guide", "about_me", "custom"] as const;
+export const tasteWidgetIcons = [
+  "heart", "gift", "flower", "music", "film", "book", "coffee", "map-pin",
+  "sparkles", "plane", "utensils", "camera", "star", "smile",
+] as const;
+export const tasteWidgetSchema = z.object({
+  id: z.union([z.uuid(), z.literal("")]),
+  widgetType: z.enum(tasteWidgetTypes),
+  category: z.string().trim().min(1, "Elige una categoría.").max(60),
+  title: z.string().trim().min(1, "Escribe un nombre para la tarjeta.").max(80),
+  description: optionalAppointmentText(500),
+  icon: z.enum(tasteWidgetIcons),
+  isShared: z.enum(["true", "false"]).transform((value) => value === "true"),
+  sortOrder: z.string().regex(/^-?\d+$/).transform(Number).pipe(z.number().int()),
+});
+export const tasteItemSchema = z.object({
+  id: z.union([z.uuid(), z.literal("")]),
+  widgetId: z.uuid(),
+  category: z.string().trim().min(1, "Elige una categoría.").max(60),
+  title: z.string().trim().min(1, "Escribe un título.").max(120),
+  description: optionalAppointmentText(2000),
+  imagePath: z.string().max(400),
+  isFavorite: z.enum(["true", "false"]).transform((value) => value === "true"),
+  isPriority: z.enum(["true", "false"]).transform((value) => value === "true"),
+  isCompleted: z.enum(["true", "false"]).transform((value) => value === "true"),
+  sortOrder: z.string().regex(/^-?\d+$/).transform(Number).pipe(z.number().int()),
+});
 export const budgetModes = ["invites", "accepts_contributions", "split", "shared_budget"] as const;
 export const personalActivityCategories = [
   "university",
@@ -184,6 +211,8 @@ export const appointmentSchema = z
     budgetCurrency: z.literal("COP").default("COP"),
     notes: optionalAppointmentText(3000),
     status: z.enum(appointmentStatuses),
+    tasteItemId: z.union([z.uuid(), z.literal("")]).default("").transform((value) => value || null),
+    completeTasteItem: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
     appointmentId: z.union([z.uuid(), z.literal("")]),
     requestKey: z.uuid(),
     imagePath: z.string().max(400),
@@ -191,11 +220,18 @@ export const appointmentSchema = z
   .refine((value) => !value.endTime || value.endTime > value.startTime, {
     path: ["endTime"],
     message: "La hora de finalización debe ser posterior al inicio.",
+  })
+  .refine((value) => !value.completeTasteItem || (value.status === "completed" && value.tasteItemId !== null), {
+    path: ["completeTasteItem"],
+    message: "Marca la actividad realizada solo al completar una cita vinculada.",
   });
 
 export const surpriseAppointmentSchema = z
   .object({
     appointmentId: z.union([z.uuid(), z.literal("")]),
+    tasteItemId: z.union([z.uuid(), z.literal("")]).default("").transform((value) => value || null),
+    status: z.enum(appointmentStatuses).default("planned"),
+    completeTasteItem: z.enum(["true", "false"]).default("false").transform((value) => value === "true"),
     requestKey: z.uuid(),
     title: z.string().trim().min(1, "Escribe el nombre de la sorpresa.").max(100),
     description: optionalAppointmentText(3000),
@@ -221,6 +257,10 @@ export const surpriseAppointmentSchema = z
   .refine((value) => value.revealAt <= `${value.date}T${value.startTime}`, {
     path: ["revealAt"],
     message: "La sorpresa debe revelarse antes de que comience la cita.",
+  })
+  .refine((value) => !value.completeTasteItem || (value.status === "completed" && value.tasteItemId !== null), {
+    path: ["completeTasteItem"],
+    message: "Marca la actividad realizada solo al completar una cita vinculada.",
   });
 
 export const digitalGiftTypes = ["letter", "voucher", "memory", "message", "custom"] as const;

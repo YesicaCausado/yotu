@@ -97,6 +97,17 @@ describe("appointmentSchema", () => {
     expect(appointmentSchema.safeParse({ ...valid, budgetMode: "unknown" }).success).toBe(false);
     expect(appointmentSchema.safeParse({ ...valid, budgetCurrency: "USD" }).success).toBe(false);
   });
+
+  it("solo confirma una actividad vinculada cuando la cita se completa", () => {
+    const tasteItemId = "d24d5cd5-69ea-4f4a-a160-62cfb72cc40a";
+    expect(appointmentSchema.safeParse({ ...valid, tasteItemId, completeTasteItem: "true" }).success).toBe(false);
+    expect(appointmentSchema.safeParse({
+      ...valid,
+      status: "completed",
+      tasteItemId,
+      completeTasteItem: "true",
+    }).success).toBe(true);
+  });
 });
 
 describe("validaciones del presupuesto compartido", () => {

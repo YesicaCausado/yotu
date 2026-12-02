@@ -4,6 +4,29 @@
 
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
 
+export type TasteWidgetType =
+  | "favorites"
+  | "wishlist"
+  | "couple_activities"
+  | "surprise_guide"
+  | "about_me"
+  | "custom";
+export type TasteWidgetIcon =
+  | "heart"
+  | "gift"
+  | "flower"
+  | "music"
+  | "film"
+  | "book"
+  | "coffee"
+  | "map-pin"
+  | "sparkles"
+  | "plane"
+  | "utensils"
+  | "camera"
+  | "star"
+  | "smile";
+
 export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "12";
@@ -99,6 +122,7 @@ export type Database = {
           budget_currency: "COP";
           notes: string | null;
           status: string;
+          taste_item_id: string | null;
           is_surprise: boolean;
           reveal_at: string | null;
           opened_at: string | null;
@@ -124,6 +148,7 @@ export type Database = {
           budget_currency?: "COP";
           notes?: string | null;
           status?: string;
+          taste_item_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -141,6 +166,7 @@ export type Database = {
           budget_currency?: "COP";
           notes?: string | null;
           status?: string;
+          taste_item_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -150,6 +176,108 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "couples";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      personal_taste_widgets: {
+        Row: {
+          id: string;
+          couple_id: string;
+          owner_id: string;
+          widget_type: TasteWidgetType;
+          category: string;
+          title: string;
+          description: string | null;
+          icon: TasteWidgetIcon;
+          is_shared: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          couple_id: string;
+          owner_id: string;
+          widget_type: TasteWidgetType;
+          category: string;
+          title: string;
+          description?: string | null;
+          icon?: TasteWidgetIcon;
+          is_shared?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string;
+          title?: string;
+          description?: string | null;
+          icon?: TasteWidgetIcon;
+          is_shared?: boolean;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "personal_taste_widgets_couple_id_fkey";
+            columns: ["couple_id"];
+            isOneToOne: false;
+            referencedRelation: "couples";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      personal_taste_items: {
+        Row: {
+          id: string;
+          widget_id: string;
+          couple_id: string;
+          owner_id: string;
+          category: string;
+          title: string;
+          description: string | null;
+          image_path: string | null;
+          is_favorite: boolean;
+          is_priority: boolean;
+          is_completed: boolean;
+          sort_order: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          widget_id: string;
+          couple_id: string;
+          owner_id: string;
+          category: string;
+          title: string;
+          description?: string | null;
+          image_path?: string | null;
+          is_favorite?: boolean;
+          is_priority?: boolean;
+          is_completed?: boolean;
+          sort_order?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string;
+          title?: string;
+          description?: string | null;
+          image_path?: string | null;
+          is_favorite?: boolean;
+          is_priority?: boolean;
+          is_completed?: boolean;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "personal_taste_items_widget_owner_fk";
+            columns: ["widget_id", "couple_id", "owner_id"];
+            isOneToOne: false;
+            referencedRelation: "personal_taste_widgets";
+            referencedColumns: ["id", "couple_id", "owner_id"];
           },
         ];
       };
@@ -514,6 +642,10 @@ export type Database = {
       current_couple_id: {
         Args: Record<string, never>;
         Returns: string | null;
+      };
+      set_couple_taste_activity_completed: {
+        Args: { p_item_id: string; p_is_completed: boolean; p_appointment_id: string | null };
+        Returns: undefined;
       };
       save_personal_activity: {
         Args: {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useTransition, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
 import Image from "next/image";
 import {
   CalendarHeart,
@@ -18,6 +18,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Card, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SurpriseForm } from "@/features/appointments/surprise-form";
+import { TasteInspiration } from "@/features/tastes/taste-inspiration";
 import { respondToSurprise, saveDigitalSurprise } from "@/features/surprise-box/actions";
 import { createClient } from "@/lib/supabase/client";
 import { getCoupleAppointments, getCoupleContext, getUser, type AppointmentWithCover, type CoupleContext } from "@/lib/dal";
@@ -537,9 +538,17 @@ function DigitalGiftForm({
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, setState] = useState<FormState | null>(null);
   const [pending, startTransition] = useTransition();
   const [imageFile, setImageFile] = useState<File | null>(null);
+
+  function useTasteInspiration(item: { title: string; description: string | null; category: string }) {
+    const field = formRef.current?.elements.namedItem("content");
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    const suggestion = [item.title, item.description].filter(Boolean).join(" — ");
+    field.value = field.value.trim() ? `${field.value.trim()}\n${suggestion}` : suggestion;
+  }
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -605,7 +614,7 @@ function DigitalGiftForm({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/45 p-4" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section role="dialog" aria-modal="true" aria-labelledby="gift-form-title" className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#FF057F]/20 bg-cream-50 text-ink-900 shadow-2xl">
-        <form onSubmit={submit} className="flex flex-col gap-5 p-5 sm:p-7">
+        <form ref={formRef} onSubmit={submit} className="flex flex-col gap-5 p-5 sm:p-7">
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="flex items-center gap-2 text-sm font-medium text-[#FF057F]"><Gift className="size-4" aria-hidden /> Un regalo hecho para tu pareja</p>
@@ -628,6 +637,7 @@ function DigitalGiftForm({
             Contenido
             <textarea name="content" required maxLength={5000} rows={6} className={`${inputClass} h-auto py-3`} placeholder="Escribe aquí tu carta, mensaje o las instrucciones del vale…" />
           </label>
+          <TasteInspiration onUse={useTasteInspiration} />
           <label className="flex flex-col gap-1.5 text-sm font-medium text-ink-700">
             Entrega (opcional)
             <input name="deliverAt" type="datetime-local" className={inputClass} />
