@@ -7,6 +7,8 @@ export const GUEST_ONLY_PREFIXES = ["/login", "/registro", "/recuperar"];
 export function matchesPrefix(pathname: string, prefixes: string[]) {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
+/** Rutas solo para visitantes sin sesión. */
+
 
 /**
  * Devuelve una ruta interna segura a la que redirigir, evitando redirecciones
