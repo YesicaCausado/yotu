@@ -55,6 +55,7 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: /yotu
           NEXT_PUBLIC_SITE_URL: https://yesicacausado.github.io/yotu
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
       - name: Keep Next.js assets on Pages

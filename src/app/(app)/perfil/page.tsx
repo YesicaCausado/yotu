@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { AvatarUploader } from "@/components/profile/avatar-uploader";
 import { ProfileForm } from "@/components/profile/profile-form";
 import { PasswordForm } from "@/components/forms/password-form";
+import { PushNotificationSettings } from "@/components/profile/push-notification-settings";
 import { getMyProfile, getUser, type ProfileWithAvatar } from "@/lib/dal";
 import { listTimeZones } from "@/lib/timezones";
 import { todayIn } from "@/lib/dates";
@@ -58,6 +59,13 @@ export default function ProfilePage() {
       <Card>
         <CardHeader title="Cambiar contraseña" />
         <PasswordForm />
+      </Card>
+      <Card>
+        <CardHeader
+          title="Notificaciones push"
+          description="Activa los avisos del sistema para este dispositivo."
+        />
+        <PushNotificationSettings userId={profile.id} />
       </Card>
     </div>
   );

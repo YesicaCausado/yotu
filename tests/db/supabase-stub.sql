@@ -8,8 +8,61 @@ create publication supabase_realtime;
 
 create schema auth;
 create schema storage;
+create schema vault;
+create schema net;
+create schema cron;
 
 grant usage on schema public, auth, storage to anon, authenticated, service_role;
+grant usage on schema vault, net to anon, authenticated, service_role;
+grant usage on schema cron to anon, authenticated, service_role;
+
+create table cron.jobs (
+  id bigint generated always as identity primary key,
+  job_name text not null,
+  schedule text not null,
+  command text not null
+);
+
+create function cron.schedule(job_name text, schedule text, command text)
+returns bigint
+language plpgsql
+as $$
+declare
+  job_id bigint;
+begin
+  insert into cron.jobs (job_name, schedule, command)
+  values ($1, $2, $3)
+  returning id into job_id;
+  return job_id;
+end;
+$$;
+
+create table vault.decrypted_secrets (
+  name text not null,
+  decrypted_secret text not null,
+  created_at timestamptz not null default now()
+);
+
+create table net.requests (
+  id bigint generated always as identity primary key,
+  url text not null,
+  headers jsonb not null,
+  body jsonb not null
+);
+
+create function net.http_post(url text, headers jsonb, body jsonb)
+returns bigint
+language plpgsql
+as $$
+declare
+  request_id bigint;
+begin
+  insert into net.requests (url, headers, body)
+  values ($1, $2, $3)
+  returning id into request_id;
+  return request_id;
+end;
+$$;
 
 -- Supabase concede por defecto todos los privilegios en public a estos roles;
 -- las migraciones deben restringirlos explícitamente.

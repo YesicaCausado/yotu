@@ -184,6 +184,11 @@ export function HomeHighlights({
       return;
     }
     setReceivedNudges((current) => current.filter((entry) => entry.id !== nudge.id));
+    try {
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudieron actualizar los avisos.");
+    }
   }
 
   const nextSurprise = surprises[0];

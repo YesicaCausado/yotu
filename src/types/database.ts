@@ -627,6 +627,20 @@ export type Database = {
         Update: { seen_at?: string | null };
         Relationships: [];
       };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
@@ -860,6 +874,10 @@ export type Database = {
       };
       respond_to_couple_talk_agreement: {
         Args: { p_agreement_id: string; p_accept: boolean };
+        Returns: undefined;
+      };
+      save_push_subscription: {
+        Args: { p_endpoint: string; p_p256dh: string; p_auth: string };
         Returns: undefined;
       };
     };
