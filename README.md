@@ -10,7 +10,7 @@ Aplicación web privada para dos personas: citas, sorpresas, gustos, notas, fech
 |---|---|---|
 | 1 | Registro, inicio de sesión, perfiles, creación y vinculación de parejas | ✅ Implementada |
 | 2 | Citas y calendario compartidos, actividades personales, privacidad, notas diarias, disponibilidad y acuerdos económicos voluntarios | ✅ Implementada |
-| 3 | Hablemos y Nuestra cajita: citas sorpresa, regalos digitales, entregas programadas y recuerdos compartidos | ✅ Implementada |
+| 3 | Hablemos y Nuestra cajita: citas sorpresa, regalos digitales, entregas programadas, cuenta regresiva y avisos de toque | ✅ Implementada |
 | 4 | Gustos, recuerdos y fotos | Pendiente |
 | 5 | Google Calendar y notificaciones avanzadas | Pendiente |
 | 7 | Conóceme un poquito más: tarjetas personales, gustos compartidos y actividades en pareja | ✅ Implementada |
@@ -122,6 +122,7 @@ src/lib/               supabase/ (clientes), dal.ts, validation.ts, dates.ts, ..
 - Avatares en bucket **privado**, cada persona solo escribe en su carpeta; se sirven con URLs firmadas de 1 hora; la imagen se recorta y re-codifica en el navegador (elimina EXIF/GPS).
 - Citas vinculadas al identificador de la pareja con RLS; sus portadas se guardan en un bucket privado y los cambios se transmiten por Supabase Realtime.
 - Nuestra cajita reutiliza las citas sorpresa existentes y guarda regalos digitales con detalles separados, entregas programadas, apertura explícita, respuestas y fotos privadas. La base de datos bloquea el contenido y las imágenes para la persona destinataria hasta que abra la sorpresa.
+- Inicio ofrece accesos rápidos, una cuenta regresiva para la próxima sorpresa y avisos privados cuando quien la recibe da un toque a quien la preparó.
 - Mis gustos guarda tarjetas y detalles editables en tablas propias con RLS por propietario y pareja; compartir es opcional por tarjeta. Las imágenes permanecen en Storage privado. Las actividades de pareja pueden enlazarse a citas compartidas y solo se marcan realizadas con confirmación explícita.
 - Actividades personales asociadas a su creador y pareja; la información privada queda separada y solo se consulta mediante RPC con campos filtrados según visibilidad. Las notas diarias tienen RLS exclusiva del usuario.
 - El calendario conjunto recibe solo invalidaciones sin contenido de horarios visibles; los eventos privados no generan sincronización hacia la pareja. La disponibilidad considera 07:00–22:00 y muestra espacios desde 60 minutos.

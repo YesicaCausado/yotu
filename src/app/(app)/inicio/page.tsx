@@ -8,6 +8,7 @@ import { Alert } from "@/components/ui/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { CoupleHeader } from "@/components/couple/couple-header";
+import { HomeHighlights } from "@/features/home/home-highlights";
 import { getCoupleContext, getMyProfile, type CoupleContext, type ProfileWithAvatar } from "@/lib/dal";
 import { daysBetween, formatLongDate, nextAnniversary, todayIn } from "@/lib/dates";
 
@@ -80,6 +81,12 @@ export default function HomePage() {
           )}
         </Card>
       )}
+
+      <HomeHighlights
+        coupleId={context?.couple.id ?? null}
+        userId={profile.id}
+        partnerName={context?.partner?.display_name ?? "tu pareja"}
+      />
     </div>
   );
 }

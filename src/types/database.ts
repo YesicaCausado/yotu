@@ -536,6 +536,21 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      surprise_nudges: {
+        Row: {
+          id: string;
+          couple_id: string;
+          surprise_kind: "appointment" | "gift";
+          surprise_id: string;
+          sender_id: string;
+          recipient_id: string;
+          created_at: string;
+          seen_at: string | null;
+        };
+        Insert: never;
+        Update: { seen_at?: string | null };
+        Relationships: [];
+      };
       couple_talk_threads: {
         Row: {
           id: string;
@@ -788,6 +803,10 @@ export type Database = {
           p_reaction: SurpriseReaction | null;
           p_message: string | null;
         };
+        Returns: string;
+      };
+      send_surprise_nudge: {
+        Args: { p_surprise_kind: "appointment" | "gift"; p_surprise_id: string };
         Returns: string;
       };
       save_couple_talk_entry: {
